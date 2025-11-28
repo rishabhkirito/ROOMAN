@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TierOne Zero-Latency</title>
+    <style>
+        :root {
+            --bg: #000000;
+            --accent: #00f3ff;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            background: var(--bg);
+            color: white;
+            font-family: 'Courier New', monospace;
+            /* Cyberpunk feel */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #visualizer-container {
+            position: relative;
+            width: 100%;
+            height: 60vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        #status-overlay {
+            position: absolute;
+            z-index: 2;
+            text-align: center;
+            text-shadow: 0 0 10px var(--accent);
+        }
+
+        h1 {
+            font-size: 4rem;
+            margin: 0;
+            letter-spacing: 5px;
+            opacity: 0.8;
+        }
+
+        #status-text {
+            font-size: 1.2rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            margin-top: 10px;
+        }
+
+        #transcript-box {
+            width: 80%;
+            height: 20vh;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            overflow-y: auto;
+            font-family: 'Inter', sans-serif;
+            font-size: 1.1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.1);
+        }
+
+        .msg {
+            opacity: 0.8;
+        }
+
+        .msg.user {
+            color: #aaa;
+            text-align: right;
+        }
+
+        .msg.ai {
+            color: var(--accent);
+            text-align: left;
+            text-shadow: 0 0 5px var(--accent);
+        }
+
+        #controls {
+            margin-top: 20px;
+            z-index: 10;
+        }
+
+        button {
+            background: transparent;
+            border: 2px solid var(--accent);
+            color: var(--accent);
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 0 15px var(--accent);
+        }
+
+        button:hover {
+            background: var(--accent);
+            color: black;
+            box-shadow: 0 0 30px var(--accent);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="visualizer-container">
+        <canvas id="visualizer"></canvas>
+        <div id="status-overlay">
+            <h1>TIER ONE</h1>
+            <div id="status-text">SYSTEM OFFLINE</div>
+        </div>
+    </div>
+
+    <div id="transcript-box"></div>
+
+    <div id="controls">
+        <button id="start-btn">INITIALIZE</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('visualizer');
+        const ctx = canvas.getContext('2d');
+        const statusText = document.getElementById('status-text');
+        const startBtn = document.getElementById('start-btn');
+        const transcriptBox = document.getElementById('transcript-box');
+
+        // Resize Canvas
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight * 0.6;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Audio Context
+        let audioCtx;
+        let analyser;
+        let source;
+        let ws;
+        let isRunning = false;
+        let audioQueue = [];
+        let isPlaying = false;
+        let nextStartTime = 0;
+
+        // Visualizer Data
+        let dataArray;
+        let bufferLength;
+
+        startBtn.addEventListener('click', async () => {
+            if (isRunning) return;
+
+            // Init Audio
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            await audioCtx.resume();
+
+            // Init Mic
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                source = audioCtx.createMediaStreamSource(stream);
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 256;
+                source.connect(analyser);
+
+                bufferLength = analyser.frequencyBinCount;
+                dataArray = new Uint8Array(bufferLength);
+
+                // Start WS
+                connectWS();
+
+                // Start Visualizer Loop
+                draw();
+
+                // Start Audio Processor
+                setupAudioProcessor(audioCtx, stream);
+
+                isRunning = true;
+                startBtn.style.display = 'none';
+                statusText.textContent = "LISTENING...";
+                statusText.style.color = "#00ff00";
+            } catch (e) {
+                console.error(e);
+                statusText.textContent = "ACCESS DENIED";
+                statusText.style.color = "red";
+            }
+        });
+
+        function connectWS() {
+            const clientId = Math.random().toString(36).substring(7);
+            ws = new WebSocket(`ws://${window.location.host}/ws/call/${clientId}`);
+
+            ws.onopen = () => console.log("Connected");
+
+            ws.onmessage = async (event) => {
+                const data = JSON.parse(event.data);
+
+                if (data.type === "transcript") {
+                    addMsg(data.user, 'user');
+                    addMsg(data.ai, 'ai');
+                    statusText.textContent = "PROCESSING...";
+                }
+
+                if (data.type === "audio_chunk") {
+                    statusText.textContent = "SPEAKING...";
+                    playChunk(data.data);
+                }
+            };
+        }
+
+        function playChunk(base64Data) {
+            const binaryString = window.atob(base64Data);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) bytes[i] = binaryString.charCodeAt(i);
+
+            audioCtx.decodeAudioData(bytes.buffer, (buffer) => {
+                const source = audioCtx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(audioCtx.destination);
+
+                // Seamless scheduling
+                const now = audioCtx.currentTime;
+                const start = Math.max(now, nextStartTime);
+                source.start(start);
+                nextStartTime = start + buffer.duration;
+
+                source.onended = () => {
+                    if (audioCtx.currentTime >= nextStartTime) {
+                        statusText.textContent = "LISTENING...";
+                    }
+                };
+            });
+        }
+
+        function setupAudioProcessor(context, stream) {
+            const processor = context.createScriptProcessor(4096, 1, 1);
+            const source = context.createMediaStreamSource(stream);
+            source.connect(processor);
+            processor.connect(context.destination);
+
+            let silenceStart = Date.now();
+
+            processor.onaudioprocess = (e) => {
+                if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+                const input = e.inputBuffer.getChannelData(0);
+
+                // VAD Logic
+                let sum = 0;
+                for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
+                const rms = Math.sqrt(sum / input.length);
+
+                if (rms > 0.02) { // Threshold
+                    // Send Audio
+                    const buffer = new Float32Array(input);
+                    ws.send(exportWAV(buffer));
+                    silenceStart = Date.now();
+                }
+            };
+        }
+
+        // Visualizer Loop
+        function draw() {
+            requestAnimationFrame(draw);
+
+            if (!analyser) return;
+
+            analyser.getByteFrequencyData(dataArray);
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'; // Trail effect
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const barWidth = (canvas.width / bufferLength) * 2.5;
+            let barHeight;
+            let x = 0;
+
+            for (let i = 0; i < bufferLength; i++) {
+                barHeight = dataArray[i] * 1.5; // Amplify
+
+                // Dynamic Color
+                const r = barHeight + (25 * (i / bufferLength));
+                const g = 250 * (i / bufferLength);
+                const b = 255;
+
+                ctx.fillStyle = `rgb(${r},${g},${b})`;
+                ctx.fillRect(x, canvas.height - barHeight / 2 - canvas.height / 2, barWidth, barHeight);
+
+                x += barWidth + 1;
+            }
+        }
+
+        function addMsg(text, role) {
+            if (!text) return;
+            const div = document.createElement('div');
+            div.className = `msg ${role}`;
+            div.textContent = text;
+            transcriptBox.appendChild(div);
+            transcriptBox.scrollTop = transcriptBox.scrollHeight;
+        }
+
+        // WAV Export Helper (Simplified)
+        function exportWAV(samples) {
+            const buffer = new ArrayBuffer(44 + samples.length * 2);
+            const view = new DataView(buffer);
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + samples.length * 2, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, 44100, true);
+            view.setUint32(28, 44100 * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(view, 36, 'data');
+            view.setUint32(40, samples.length * 2, true);
+            for (let i = 0; i < samples.length; i++) {
+                const s = Math.max(-1, Math.min(1, samples[i]));
+                view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            }
+            return new Blob([view], { type: 'audio/wav' });
+        }
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) view.setUint8(offset + i, string.charCodeAt(i));
+        }
+    </script>
+</body>
+
+</html>

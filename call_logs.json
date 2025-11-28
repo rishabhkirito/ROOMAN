@@ -1,0 +1,17 @@
+[
+    {
+        "timestamp": "2025-11-28T19:02:32.437924",
+        "input_text": "I need to schedule an urgent meeting with the CEO.I need to schedule an urgent meeting with the CEO.I need to schedule an urgent meeting with the CEO.I need to schedule an urgent meeting with the CEO.\nI need to schedule an urgent meeting with the CEO.",
+        "category": "Scheduling",
+        "urgency": "High"
+    },
+    {
+        "timestamp": "2025-11-28T19:09:28.841563",
+        "input_text": "hi I need to speak to the CEO please",
+        "category": "General",
+        "urgency": "Normal",
+        "input_audio_path": "C:\\Users\\RISHAB~1\\AppData\\Local\\Temp\\tmp4f4irbb_.wav",
+        "response_text": "Thank you for your call. We have logged your message.",
+        "response_audio_path": "C:\\Users\\RISHAB~1\\AppData\\Local\\Temp\\tmps9m3hzbi.mp3"
+    }
+]

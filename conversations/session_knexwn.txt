@@ -1,0 +1,14 @@
+Session Started: 2025-11-28T20:25:09.344021
+[20:27:26] AI: Okay, I'm listening. Please play the audio.
+
+[20:27:35] AI: It sounds like someone said "Okay, I'm listening". How can I help you today?
+
+[20:27:44] AI: How can I help you?
+
+[20:32:48] AI: Hello, how may I assist you?
+
+[20:33:00] AI: Do you need assistance with booking an appointment?
+
+[20:33:15] AI: Okay, I'm ready to help. What can I do for you?
+
+Session Ended: 2025-11-28T20:34:02.065063

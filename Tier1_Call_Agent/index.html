@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Call Agent</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --phone-bg: #000000;
+            --text-color: #ffffff;
+            --accent-color: #34c759;
+            /* iOS Green */
+            --danger-color: #ff3b30;
+            /* iOS Red */
+            --secondary-bg: #1c1c1e;
+            --keypad-bg: #333333;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .phone-container {
+            width: 375px;
+            height: 812px;
+            background-color: var(--phone-bg);
+            border-radius: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            position: relative;
+            overflow: hidden;
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            border: 8px solid #333;
+        }
+
+        /* Status Bar Mockup */
+        .status-bar {
+            height: 44px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 10;
+        }
+
+        /* Screens */
+        .screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            transition: opacity 0.3s ease;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Dialer Screen */
+        #dialer-screen {
+            justify-content: flex-end;
+            padding-bottom: 40px;
+        }
+
+        .display-area {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            font-weight: 300;
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            padding: 0 40px;
+            margin-bottom: 40px;
+        }
+
+        .key {
+            width: 70px;
+            height: 70px;
+            background-color: var(--keypad-bg);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .key:active {
+            background-color: #555;
+        }
+
+        .key-number {
+            font-size: 28px;
+            line-height: 1;
+        }
+
+        .key-letters {
+            font-size: 10px;
+            letter-spacing: 2px;
+            margin-top: 2px;
+            color: #aaa;
+        }
+
+        .call-btn {
+            width: 70px;
+            height: 70px;
+            background-color: var(--accent-color);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto;
+            cursor: pointer;
+        }
+
+        /* In-Call Screen */
+        #call-screen {
+            align-items: center;
+            padding-top: 60px;
+            background: linear-gradient(180deg, #2c3e50 0%, #000000 100%);
+        }
+
+        .profile-icon {
+            width: 100px;
+            height: 100px;
+            background-color: #888;
+            border-radius: 50%;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+        }
+
+        .caller-name {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .call-status {
+            font-size: 16px;
+            color: #aaa;
+            margin-bottom: 40px;
+        }
+
+        .captions-area {
+            width: 90%;
+            height: 200px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            overflow-y: auto;
+            font-size: 18px;
+            line-height: 1.4;
+            margin-bottom: auto;
+            backdrop-filter: blur(10px);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            padding-bottom: 50px;
+        }
+
+        .control-btn {
+            width: 70px;
+            height: 70px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .hangup-btn {
+            background-color: var(--danger-color);
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .ringing .profile-icon {
+            animation: pulse 1.5s infinite;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="phone-container">
+        <div class="status-bar">
+            <span>9:41</span>
+            <span>Gemini 5G</span>
+        </div>
+
+        <!-- Dialer Screen -->
+        <div id="dialer-screen" class="screen">
+            <div class="display-area">
+                <span id="dial-display"></span>
+            </div>
+            <div class="keypad">
+                <div class="key" onclick="pressKey('1')"><span class="key-number">1</span></div>
+                <div class="key" onclick="pressKey('2')"><span class="key-number">2</span><span
+                        class="key-letters">ABC</span></div>
+                <div class="key" onclick="pressKey('3')"><span class="key-number">3</span><span
+                        class="key-letters">DEF</span></div>
+                <div class="key" onclick="pressKey('4')"><span class="key-number">4</span><span
+                        class="key-letters">GHI</span></div>
+                <div class="key" onclick="pressKey('5')"><span class="key-number">5</span><span
+                        class="key-letters">JKL</span></div>
+                <div class="key" onclick="pressKey('6')"><span class="key-number">6</span><span
+                        class="key-letters">MNO</span></div>
+                <div class="key" onclick="pressKey('7')"><span class="key-number">7</span><span
+                        class="key-letters">PQRS</span></div>
+                <div class="key" onclick="pressKey('8')"><span class="key-number">8</span><span
+                        class="key-letters">TUV</span></div>
+                <div class="key" onclick="pressKey('9')"><span class="key-number">9</span><span
+                        class="key-letters">WXYZ</span></div>
+                <div class="key" onclick="pressKey('*')"><span class="key-number">*</span></div>
+                <div class="key" onclick="pressKey('0')"><span class="key-number">0</span><span
+                        class="key-letters">+</span></div>
+                <div class="key" onclick="pressKey('#')"><span class="key-number">#</span></div>
+            </div>
+            <div class="call-btn" onclick="startCall()">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="white">
+                    <path
+                        d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-2.2 2.2a15.057 15.057 0 01-6.59-6.59l2.2-2.21a.96.96 0 00.25-1.01A11.36 11.36 0 018.59 3.99C8.59 3.45 8.14 3 7.6 3H4.12C3.58 3 3 3.58 3 4.12c0 9.97 8.09 18.06 18.06 18.06.54 0 1.12-.58 1.12-1.12v-3.48c0-.54-.45-.99-.99-.99z" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- In-Call Screen -->
+        <div id="call-screen" class="screen hidden">
+            <div class="profile-icon">🤖</div>
+            <div class="caller-name">Gemini Agent</div>
+            <div class="call-status" id="call-timer">Calling...</div>
+
+            <div class="captions-area" id="captions">
+                <!-- Live captions will appear here -->
+            </div>
+
+            <div class="controls">
+                <div class="control-btn">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="white">
+                        <path
+                            d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l2.97 2.97c-.85.35-1.76.57-2.71.58v1.85c2.42-.14 4.62-1.1 6.37-2.62l1.3 1.3L21.73 20 4.27 3zM12 4c.81 0 1.5.67 1.5 1.5v3.71l-3-3V5.5c0-.83.69-1.5 1.5-1.5z" />
+                    </svg>
+                </div> <!-- Mute -->
+                <div class="control-btn hangup-btn" onclick="endCall()">
+                    <svg width="35" height="35" viewBox="0 0 24 24" fill="white" transform="rotate(135)">
+                        <path
+                            d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-2.2 2.2a15.057 15.057 0 01-6.59-6.59l2.2-2.21a.96.96 0 00.25-1.01A11.36 11.36 0 018.59 3.99C8.59 3.45 8.14 3 7.6 3H4.12C3.58 3 3 3.58 3 4.12c0 9.97 8.09 18.06 18.06 18.06.54 0 1.12-.58 1.12-1.12v-3.48c0-.54-.45-.99-.99-.99z" />
+                    </svg>
+                </div>
+                <div class="control-btn">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="white">
+                        <path
+                            d="M3 9h4l5-5v16l-5-5H3V9zm13.59 3L14 9.41 15.41 8 18 10.59 20.59 8 22 9.41 19.41 12 22 14.59 20.59 16 18 13.41 15.41 16 14 14.59 16.59 12z" />
+                    </svg>
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                    align-items: center;
+                    cursor: pointer;
+                    transition: background-color 0.2s;
+                    }
+
+                    .key:active {
+                    background-color: #555;
+                    }
+
+                    .key-number {
+                    font-size: 28px;
+                    line-height: 1;
+                    }
+
+                    .key-letters {
+                    font-size: 10px;
+                    letter-spacing: 2px;
+                    margin-top: 2px;
+                    color: #aaa;
+                    }
+
+                    .call-btn {
+                    width: 70px;
+                    height: 70px;
+                    background-color: var(--accent-color);
+                    border-radius: 50%;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    margin: 0 auto;
+                    cursor: pointer;
+                    }
+
+                    /* In-Call Screen */
+                    #call-screen {
+                    align-items: center;
+                    padding-top: 60px;
+                    background: linear-gradient(180deg, #2c3e50 0%, #000000 100%);
+                    }
+
+                    .profile-icon {
+                    width: 100px;
+                    height: 100px;
+                    background-color: #888;
+                    border-radius: 50%;
+                    margin-bottom: 20px;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    font-size: 40px;
+                    }
+
+                    .caller-name {
+                    font-size: 28px;
+                    font-weight: 600;
+                    margin-bottom: 5px;
+                    }
+
+                    .call-status {
+                    font-size: 16px;
+                    color: #aaa;
+                    margin-bottom: 40px;
+                    }
+
+                    .captions-area {
+                    width: 90%;
+                    height: 200px;
+                    background-color: rgba(255, 255, 255, 0.1);
+                    border-radius: 15px;
+                    padding: 15px;
+                    overflow-y: auto;
+                    font-size: 18px;
+                    line-height: 1.4;
+                    margin-bottom: auto;
+                    backdrop-filter: blur(10px);
+                    }
+
+                    .controls {
+                    display: flex;
+                    justify-content: space-around;
+                    width: 100%;
+                    padding-bottom: 50px;
+                    }
+
+                    .control-btn {
+                    width: 70px;
+                    height: 70px;
+                    background-color: rgba(255, 255, 255, 0.2);
+                    border-radius: 50%;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    cursor: pointer;
+                    }
+
+                    .hangup-btn {
+                    background-color: var(--danger-color);
+                    }
+
+                    /* Animations */
+                    @keyframes pulse {
+                    0% {
+                    transform: scale(1);
+                    }
+
+                    50% {
+                    transform: scale(1.05);
+                    }
+
+                    100% {
+                    transform: scale(1);
+                    }
+                    }
+
+                    .ringing .profile-icon {
+                    animation: pulse 1.5s infinite;
+                    }
+                    </style>
+                    </head>
+
+                    <body>
+
+                        <div class="phone-container">
+                            <div class="status-bar">
+                                <span>9:41</span>
+                                <span>Gemini 5G</span>
+                            </div>
+
+                            <!-- Dialer Screen -->
+                            <div id="dialer-screen" class="screen">
+                                <div class="display-area">
+                                    <span id="dial-display"></span>
+                                </div>
+                                <div class="keypad">
+                                    <div class="key" onclick="pressKey('1')"><span class="key-number">1</span></div>
+                                    <div class="key" onclick="pressKey('2')"><span class="key-number">2</span><span
+                                            class="key-letters">ABC</span></div>
+                                    <div class="key" onclick="pressKey('3')"><span class="key-number">3</span><span
+                                            class="key-letters">DEF</span></div>
+                                    <div class="key" onclick="pressKey('4')"><span class="key-number">4</span><span
+                                            class="key-letters">GHI</span></div>
+                                    <div class="key" onclick="pressKey('5')"><span class="key-number">5</span><span
+                                            class="key-letters">JKL</span></div>
+                                    <div class="key" onclick="pressKey('6')"><span class="key-number">6</span><span
+                                            class="key-letters">MNO</span></div>
+                                    <div class="key" onclick="pressKey('7')"><span class="key-number">7</span><span
+                                            class="key-letters">PQRS</span></div>
+                                    <div class="key" onclick="pressKey('8')"><span class="key-number">8</span><span
+                                            class="key-letters">TUV</span></div>
+                                    <div class="key" onclick="pressKey('9')"><span class="key-number">9</span><span
+                                            class="key-letters">WXYZ</span></div>
+                                    <div class="key" onclick="pressKey('*')"><span class="key-number">*</span></div>
+                                    <div class="key" onclick="pressKey('0')"><span class="key-number">0</span><span
+                                            class="key-letters">+</span></div>
+                                    <div class="key" onclick="pressKey('#')"><span class="key-number">#</span></div>
+                                </div>
+                                <div class="call-btn" onclick="startCall()">
+                                    <svg width="30" height="30" viewBox="0 0 24 24" fill="white">
+                                        <path
+                                            d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-2.2 2.2a15.057 15.057 0 01-6.59-6.59l2.2-2.21a.96.96 0 00.25-1.01A11.36 11.36 0 018.59 3.99C8.59 3.45 8.14 3 7.6 3H4.12C3.58 3 3 3.58 3 4.12c0 9.97 8.09 18.06 18.06 18.06.54 0 1.12-.58 1.12-1.12v-3.48c0-.54-.45-.99-.99-.99z" />
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <!-- In-Call Screen -->
+                            <div id="call-screen" class="screen hidden">
+                                <div class="profile-icon">🤖</div>
+                                <div class="caller-name">Gemini Agent</div>
+                                <div class="call-status" id="call-timer">Calling...</div>
+
+                                <div class="captions-area" id="captions">
+                                    <!-- Live captions will appear here -->
+                                </div>
+
+                                <div class="controls">
+                                    <div class="control-btn">
+                                        <svg width="30" height="30" viewBox="0 0 24 24" fill="white">
+                                            <path
+                                                d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l2.97 2.97c-.85.35-1.76.57-2.71.58v1.85c2.42-.14 4.62-1.1 6.37-2.62l1.3 1.3L21.73 20 4.27 3zM12 4c.81 0 1.5.67 1.5 1.5v3.71l-3-3V5.5c0-.83.69-1.5 1.5-1.5z" />
+                                        </svg>
+                                    </div> <!-- Mute -->
+                                    <div class="control-btn hangup-btn" onclick="endCall()">
+                                        <svg width="35" height="35" viewBox="0 0 24 24" fill="white"
+                                            transform="rotate(135)">
+                                            <path
+                                                d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-2.2 2.2a15.057 15.057 0 01-6.59-6.59l2.2-2.21a.96.96 0 00.25-1.01A11.36 11.36 0 018.59 3.99C8.59 3.45 8.14 3 7.6 3H4.12C3.58 3 3 3.58 3 4.12c0 9.97 8.09 18.06 18.06 18.06.54 0 1.12-.58 1.12-1.12v-3.48c0-.54-.45-.99-.99-.99z" />
+                                        </svg>
+                                    </div>
+                                    <div class="control-btn">
+                                        <svg width="30" height="30" viewBox="0 0 24 24" fill="white">
+                                            <path
+                                                d="M3 9h4l5-5v16l-5-5H3V9zm13.59 3L14 9.41 15.41 8 18 10.59 20.59 8 22 9.41 19.41 12 22 14.59 20.59 16 18 13.41 15.41 16 14 14.59 16.59 12z" />
+                                        </svg>
+                                    </div> <!-- Speaker -->
+                                </div>
+                            </div>
+                        </div>
+                        transition: background-color 0.2s;
+                        }
+
+                        .key:active {
+                        background-color: #555;
+                        }
+
+                        .key-number {
+                        font-size: 28px;
+                        line-height: 1;
+                        }
+
+                        .key-letters {
+                        font-size: 10px;
+                        letter-spacing: 2px;
+                        margin-top: 2px;
+                        color: #aaa;
+                        }
+
+                        .call-btn {
+                        width: 70px;
+                        height: 70px;
+                        background-color: var(--accent-color);
+                        border-radius: 50%;
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        margin: 0 auto;
+                        cursor: pointer;
+                        }
+
+                        /* In-Call Screen */
+                        #call-screen {
+                        align-items: center;
+                        padding-top: 60px;
+                        background: linear-gradient(180deg, #2c3e50 0%, #000000 100%);
+                        }
+
+                        .profile-icon {
+                        width: 100px;
+                        height: 100px;
+                        background-color: #888;
+                        border-radius: 50%;
+                        margin-bottom: 20px;
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        font-size: 40px;
+                        }
+
+                        .caller-name {
+                        font-size: 28px;
+                        font-weight: 600;
+                        margin-bottom: 5px;
+                        }
+
+                        .call-status {
+                        font-size: 16px;
+                        color: #aaa;
+                        margin-bottom: 40px;
+                        }
+
+                        .captions-area {
+                        width: 90%;
+                        height: 200px;
+                        background-color: rgba(255, 255, 255, 0.1);
+                        border-radius: 15px;
+                        padding: 15px;
+                        overflow-y: auto;
+                        font-size: 18px;
+                        line-height: 1.4;
+                        margin-bottom: auto;
+                        backdrop-filter: blur(10px);
+                        }
+
+                        .controls {
+                        display: flex;
+                        justify-content: space-around;
+                        width: 100%;
+                        padding-bottom: 50px;
+                        }
+
+                        .control-btn {
+                        width: 70px;
+                        height: 70px;
+                        background-color: rgba(255, 255, 255, 0.2);
+                        border-radius: 50%;
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        cursor: pointer;
+                        }
+
+                        .hangup-btn {
+                        background-color: var(--danger-color);
+                        }
+
+                        /* Animations */
+                        @keyframes pulse {
+                        0% {
+                        transform: scale(1);
+                        }
+
+                        50% {
+                        transform: scale(1.05);
+                        }
+
+                        100% {
+                        transform: scale(1);
+                        }
+                        }
+
+                        .ringing .profile-icon {
+                        animation: pulse 1.5s infinite;
+                        }
+                        </style>
+                        </head>
+
+                        <body>
+
+                            <div class="phone-container">
+                                <div class="status-bar">
+                                    <span>9:41</span>
+                                    <span>Gemini 5G</span>
+                                </div>
+
+                                <!-- Dialer Screen -->
+                                <div id="dialer-screen" class="screen">
+                                    <div class="display-area">
+                                        <span id="dial-display"></span>
+                                    </div>
+                                    <div class="keypad">
+                                        <div class="key" onclick="pressKey('1')"><span class="key-number">1</span></div>
+                                        <div class="key" onclick="pressKey('2')"><span class="key-number">2</span><span
+                                                class="key-letters">ABC</span></div>
+                                        <div class="key" onclick="pressKey('3')"><span class="key-number">3</span><span
+                                                class="key-letters">DEF</span></div>
+                                        <div class="key" onclick="pressKey('4')"><span class="key-number">4</span><span
+                                                class="key-letters">GHI</span></div>
+                                        <div class="key" onclick="pressKey('5')"><span class="key-number">5</span><span
+                                                class="key-letters">JKL</span></div>
+                                        <div class="key" onclick="pressKey('6')"><span class="key-number">6</span><span
+                                                class="key-letters">MNO</span></div>
+                                        <div class="key" onclick="pressKey('7')"><span class="key-number">7</span><span
+                                                class="key-letters">PQRS</span></div>
+                                        <div class="key" onclick="pressKey('8')"><span class="key-number">8</span><span
+                                                class="key-letters">TUV</span></div>
+                                        <div class="key" onclick="pressKey('9')"><span class="key-number">9</span><span
+                                                class="key-letters">WXYZ</span></div>
+                                        <div class="key" onclick="pressKey('*')"><span class="key-number">*</span></div>
+                                        <div class="key" onclick="pressKey('0')"><span class="key-number">0</span><span
+                                                class="key-letters">+</span></div>
+                                        <div class="key" onclick="pressKey('#')"><span class="key-number">#</span></div>
+                                    </div>
+                                    <div class="call-btn" onclick="startCall()">
+                                        <svg width="30" height="30" viewBox="0 0 24 24" fill="white">
+                                            <path
+                                                d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-2.2 2.2a15.057 15.057 0 01-6.59-6.59l2.2-2.21a.96.96 0 00.25-1.01A11.36 11.36 0 018.59 3.99C8.59 3.45 8.14 3 7.6 3H4.12C3.58 3 3 3.58 3 4.12c0 9.97 8.09 18.06 18.06 18.06.54 0 1.12-.58 1.12-1.12v-3.48c0-.54-.45-.99-.99-.99z" />
+                                        </svg>
+                                    </div>
+                                </div>
+
+                                <!-- In-Call Screen -->
+                                <div id="call-screen" class="screen hidden">
+                                    <div class="profile-icon">🤖</div>
+                                    <div class="caller-name">Gemini Agent</div>
+                                    <div class="call-status" id="call-timer">Calling...</div>
+
+                                    <div class="captions-area" id="captions">
+                                        <!-- Live captions will appear here -->
+                                    </div>
+
+                                    <div class="controls">
+                                        <div class="control-btn">
+                                            <svg width="30" height="30" viewBox="0 0 24 24" fill="white">
+                                                <path
+                                                    d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l2.97 2.97c-.85.35-1.76.57-2.71.58v1.85c2.42-.14 4.62-1.1 6.37-2.62l1.3 1.3L21.73 20 4.27 3zM12 4c.81 0 1.5.67 1.5 1.5v3.71l-3-3V5.5c0-.83.69-1.5 1.5-1.5z" />
+                                            </svg>
+                                        </div> <!-- Mute -->
+                                        <div class="control-btn hangup-btn" onclick="endCall()">
+                                            <svg width="35" height="35" viewBox="0 0 24 24" fill="white"
+                                                transform="rotate(135)">
+                                                <path
+                                                    d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-2.2 2.2a15.057 15.057 0 01-6.59-6.59l2.2-2.21a.96.96 0 00.25-1.01A11.36 11.36 0 018.59 3.99C8.59 3.45 8.14 3 7.6 3H4.12C3.58 3 3 3.58 3 4.12c0 9.97 8.09 18.06 18.06 18.06.54 0 1.12-.58 1.12-1.12v-3.48c0-.54-.45-.99-.99-.99z" />
+                                            </svg>
+                                        </div>
+                                        <div class="control-btn">
+                                            <svg width="30" height="30" viewBox="0 0 24 24" fill="white">
+                                                <path
+                                                    d="M3 9h4l5-5v16l-5-5H3V9zm13.59 3L14 9.41 15.41 8 18 10.59 20.59 8 22 9.41 19.41 12 22 14.59 20.59 16 18 13.41 15.41 16 14 14.59 16.59 12z" />
+                                            </svg>
+                                        </div> <!-- Speaker -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <script>
+                                let ws;
+                                let mediaRecorder;
+                                let audioContext;
+                                let audioQueue = [];
+                                let isPlaying = false;
+                                let isAISpeaking = false;
+                                let callStartTime;
+                                let timerInterval;
+                                let silenceTimer;
+                                const VAD_THRESHOLD = 0.02;
+                                const SILENCE_DURATION = 600;
+                                const MIN_SPEECH_DURATION = 500;
+
+                                function pressKey(key) {
+                                    const display = document.getElementById('dial-display');
+                                    if (display.innerText.length < 15) {
+                                        display.innerText += key;
+                                    }
+                                }
+
+                                async function startCall() {
+                                    document.getElementById('dialer-screen').classList.add('hidden');
+                                    document.getElementById('call-screen').classList.remove('hidden');
+                                    document.getElementById('call-screen').classList.add('ringing');
+
+                                    try {
+                                        const stream = await navigator.mediaDevices.getUserMedia({
+                                            audio: {
+                                                echoCancellation: true,
+                                                noiseSuppression: true,
+                                                autoGainControl: true
+                                            }
+                                        });
+                                        initAudio(stream);
+
+                                        ws = new WebSocket(`ws://${window.location.host}/ws/phone_line`);
+
+                                        ws.onopen = () => {
+                                            console.log("Connected to server");
+                                            document.getElementById('call-screen').classList.remove('ringing');
+                                            document.getElementById('call-timer').innerText = "Connected";
+                                            startTimer();
+                                        };
+
+                                        ws.onmessage = async (event) => {
+                                            const msg = JSON.parse(event.data);
+                                            if (msg.type === 'audio_chunk') {
+                                                const audioData = atob(msg.data);
+                                                const arrayBuffer = new Uint8Array(audioData.length);
+                                                for (let i = 0; i < audioData.length; i++) {
+                                                    arrayBuffer[i] = audioData.charCodeAt(i);
+                                                }
+
+                                                try {
+                                                    const audioBuffer = await audioContext.decodeAudioData(arrayBuffer.buffer);
+                                                    queueAudio(audioBuffer);
+                                                } catch (e) {
+                                                    console.error("Error decoding audio chunk", e);
+                                                }
+                                            } else if (msg.type === 'audio_end') {
+                                                if (msg.text) {
+                                                    updateCaptions("Agent: " + msg.text);
+                                                }
+                                                updateStatus("Listening...");
+                                            }
+                                        };
+
+                                        ws.onclose = () => {
+                                            endCall();
+                                        };
+
+                                    } catch (err) {
+                                        console.error("Error accessing microphone", err);
+                                        alert("Microphone access required");
+                                        endCall();
+                                    }
+                                }
+
+                                function updateStatus(status) {
+                                    document.getElementById('call-timer').innerText = status;
+                                }
+
+                                function queueAudio(buffer) {
+                                    audioQueue.push(buffer);
+                                    if (!isPlaying) {
+                                        playNextInQueue();
+                                    }
+                                }
+
+                                function playNextInQueue() {
+                                    if (audioQueue.length === 0) {
+                                        isPlaying = false;
+                                        setTimeout(() => {
+                                            isAISpeaking = false;
+                                            updateStatus("Listening...");
+                                        }, 200);
+                                        return;
+                                    }
+
+                                    isPlaying = true;
+                                    isAISpeaking = true;
+                                    updateStatus("Agent Speaking...");
+
+                                    const buffer = audioQueue.shift();
+                                    const source = audioContext.createBufferSource();
+                                    source.buffer = buffer;
+                                    source.connect(audioContext.destination);
+
+                                    // Store source to stop it if interrupted
+                                    window.currentAudioSource = source;
+
+                                    source.onended = () => {
+                                        playNextInQueue();
+                                    };
+                                    source.start(0);
+                                }
+
+                                function stopAudioPlayback() {
+                                    if (window.currentAudioSource) {
+                                        try {
+                                            window.currentAudioSource.stop();
+                                        } catch (e) { }
+                                    }
+                                    audioQueue = []; // Clear queue
+                                    isPlaying = false;
+                                    isAISpeaking = false;
+                                    updateStatus("Interrupted");
+                                }
+
+                                function endCall() {
+                                    if (ws) ws.close();
+                                    if (audioContext) audioContext.close();
+                                    clearInterval(timerInterval);
+                                    document.getElementById('dialer-screen').classList.remove('hidden');
+                                    document.getElementById('call-screen').classList.add('hidden');
+                                    document.getElementById('dial-display').innerText = "";
+                                    document.getElementById('captions').innerText = "";
+                                    audioQueue = [];
+                                    isPlaying = false;
+                                    isAISpeaking = false;
+                                }
+
+                                function startTimer() {
+                                    // We use call-timer for status now, so maybe we don't need a running clock?
+                                    // Or we can append it. Let's just keep status for now as it's more useful.
+                                }
+
+                                function updateCaptions(text) {
+                                    const captions = document.getElementById('captions');
+                                    captions.innerText += text + "\n";
+                                    captions.scrollTop = captions.scrollHeight;
+                                }
+
+                                function initAudio(stream) {
+                                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                                    const source = audioContext.createMediaStreamSource(stream);
+                                    const processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+                                    source.connect(processor);
+                                    processor.connect(audioContext.destination);
+
+                                    let isSpeaking = false;
+                                    let audioBuffer = [];
+                                    let speechStartTime = 0;
+
+                                    processor.onaudioprocess = (e) => {
+                                        const input = e.inputBuffer.getChannelData(0);
+                                        let sum = 0;
+                                        for (let i = 0; i < input.length; i++) {
+                                            sum += input[i] * input[i];
+                                        }
+                                        const rms = Math.sqrt(sum / input.length);
+
+                                        if (rms > VAD_THRESHOLD) {
+                                            // User is speaking
+                                            if (isAISpeaking) {
+                                                // INTERRUPTION DETECTED
+                                                console.log("Interruption detected!");
+                                                stopAudioPlayback();
+                                                if (ws && ws.readyState === WebSocket.OPEN) {
+                                                    ws.send(JSON.stringify({ type: "interrupt" }));
+                                                }
+                                                // We also want to capture this speech!
+                                                // So we fall through to normal processing
+                                            }
+
+                                            if (!isSpeaking) {
+                                                isSpeaking = true;
+                                                speechStartTime = Date.now();
+                                                audioBuffer = [];
+                                                updateStatus("User Speaking...");
+                                            }
+                                            clearTimeout(silenceTimer);
+                                            audioBuffer.push(new Float32Array(input));
+                                        } else {
+                                            if (isSpeaking) {
+                                                silenceTimer = setTimeout(() => {
+                                                    isSpeaking = false;
+                                                    const duration = Date.now() - speechStartTime;
+                                                    if (duration > MIN_SPEECH_DURATION) {
+                                                        console.log("Speaking ended, sending audio. Duration:", duration);
+                                                        sendAudio(audioBuffer);
+                                                        updateStatus("Processing...");
+                                                    } else {
+                                                        console.log("Ignored short noise.");
+                                                        updateStatus("Listening...");
+                                                    }
+                                                    audioBuffer = [];
+                                                }, SILENCE_DURATION);
+                                            }
+                                        }
+                                    };
+                                }
+
+                                function sendAudio(buffers) {
+                                    if (ws && ws.readyState === WebSocket.OPEN) {
+                                        const length = buffers.reduce((acc, b) => acc + b.length, 0);
+                                        const result = new Float32Array(length);
+                                        let offset = 0;
+                                        for (const b of buffers) {
+                                            result.set(b, offset);
+                                            offset += b.length;
+                                        }
+
+                                        const wavBytes = encodeWAV(result);
+                                        const base64Audio = btoa(String.fromCharCode(...new Uint8Array(wavBytes)));
+
+                                        ws.send(JSON.stringify({
+                                            type: "audio",
+                                            data: base64Audio
+                                        }));
+
+                                        updateCaptions("User: [Speaking...]");
+                                    }
+                                }
+
+                                function encodeWAV(samples) {
+                                    const buffer = new ArrayBuffer(44 + samples.length * 2);
+                                    const view = new DataView(buffer);
+                                    writeString(view, 0, 'RIFF');
+                                    view.setUint32(4, 36 + samples.length * 2, true);
+                                    writeString(view, 8, 'WAVE');
+                                    writeString(view, 12, 'fmt ');
+                                    view.setUint32(16, 16, true);
+                                    view.setUint16(20, 1, true);
+                                    view.setUint16(22, 1, true);
+                                    view.setUint32(24, audioContext.sampleRate, true);
+                                    view.setUint32(28, audioContext.sampleRate * 2, true);
+                                    view.setUint16(32, 2, true);
+                                    view.setUint16(34, 16, true);
+                                    writeString(view, 36, 'data');
+                                    view.setUint32(40, samples.length * 2, true);
+                                    floatTo16BitPCM(view, 44, samples);
+                                    return buffer;
+                                }
+
+                                function floatTo16BitPCM(output, offset, input) {
+                                    for (let i = 0; i < input.length; i++, offset += 2) {
+                                        const s = Math.max(-1, Math.min(1, input[i]));
+                                        output.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+                                    }
+                                }
+
+                                function writeString(view, offset, string) {
+                                    for (let i = 0; i < string.length; i++) {
+                                        view.setUint8(offset + i, string.charCodeAt(i));
+                                    }
+                                }
+
+                            </script>
+                        </body>
+
+</html>

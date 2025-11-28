@@ -1,0 +1,6 @@
+Session Started: 2025-11-28T20:12:14.432958
+[20:18:07] User: Hi.
+[20:18:07] AI: Hello, how can I help you today?
+Session Ended: 2025-11-28T20:22:49.603656
+Session Started: 2025-11-28T20:22:55.589247
+Session Ended: 2025-11-28T20:34:04.875736

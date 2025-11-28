@@ -1,0 +1,162 @@
+[
+    {
+        "user_transcript": "Hey, I need to speak to your CEO.",
+        "ai_response": "I understand. May I ask who's calling and the purpose of your call?",
+        "timestamp": "2025-11-28T19:26:56.182583"
+    },
+    {
+        "user_transcript": "Hello?",
+        "ai_response": "Hello, how may I assist you today?",
+        "timestamp": "2025-11-28T19:48:28.296836"
+    },
+    {
+        "user_transcript": "Can I speak to the CEO, please?",
+        "ai_response": "Certainly. May I ask who is calling and the nature of your business?",
+        "timestamp": "2025-11-28T19:48:45.719332"
+    },
+    {
+        "user_transcript": "Hello.",
+        "ai_response": "Hello, how can I help you today?",
+        "timestamp": "2025-11-28T19:52:19.960928"
+    },
+    {
+        "user_transcript": "Can I speak to a manager, please?",
+        "ai_response": "Certainly, one moment please, while I connect you.",
+        "timestamp": "2025-11-28T19:52:33.670795"
+    },
+    {
+        "user_transcript": "Hello.",
+        "ai_response": "Hello, how can I assist you today?",
+        "timestamp": "2025-11-28T19:52:51.273334"
+    },
+    {
+        "user_transcript": "Hello.",
+        "ai_response": "Hello, how can I assist you today?",
+        "timestamp": "2025-11-28T19:52:57.267465"
+    },
+    {
+        "user_transcript": "Hello.",
+        "ai_response": "Hello, how may I assist you today?",
+        "timestamp": "2025-11-28T19:53:06.262076"
+    },
+    {
+        "user_transcript": "That's nice. Hello.",
+        "ai_response": "Hello, how may I assist you today?",
+        "timestamp": "2025-11-28T19:53:14.832817"
+    },
+    {
+        "user_transcript": "Hmm.",
+        "ai_response": "Is there anything I can assist you with?",
+        "timestamp": "2025-11-28T19:53:18.883908"
+    },
+    {
+        "user_transcript": "Oh.",
+        "ai_response": "Okay, is there anything I can help you with?",
+        "timestamp": "2025-11-28T19:53:25.817960"
+    },
+    {
+        "user_transcript": "Is there anything I can assist you with?",
+        "ai_response": "Nope.",
+        "timestamp": "2025-11-28T19:53:33.597820"
+    },
+    {
+        "user_transcript": "No.",
+        "ai_response": "Okay.",
+        "timestamp": "2025-11-28T19:53:37.316344"
+    },
+    {
+        "user_transcript": "Okay.",
+        "ai_response": "Alright, is there anything else I can assist you with today?",
+        "timestamp": "2025-11-28T19:53:48.889388"
+    },
+    {
+        "user_transcript": "All right. Is there anything else I can assist you with today?",
+        "ai_response": "Thank you for asking. Please let me know if any further assistance is needed.",
+        "timestamp": "2025-11-28T19:53:54.917962"
+    },
+    {
+        "user_transcript": "Excuse me.",
+        "ai_response": "Yes, how may I help you?",
+        "timestamp": "2025-11-28T19:54:02.584199"
+    },
+    {
+        "user_transcript": "Hello?",
+        "ai_response": "Hello, how may I assist you today?",
+        "timestamp": "2025-11-28T19:54:06.996590"
+    },
+    {
+        "user_transcript": "Hello, good morning. I'm calling about job position that I saw advertised on your website.",
+        "ai_response": "Good morning! Thank you for calling. Let me connect you to our Human Resources department; they can provide you with more information about the job posting. Please hold.",
+        "timestamp": "2025-11-28T19:54:17.161480"
+    },
+    {
+        "user_transcript": "Good morning.",
+        "ai_response": "Good morning.",
+        "timestamp": "2025-11-28T19:54:20.971769"
+    },
+    {
+        "user_transcript": "information about the job postings.",
+        "ai_response": "Certainly. Please let me know how I can help.",
+        "timestamp": "2025-11-28T19:54:30.591012"
+    },
+    {
+        "user_transcript": "Hello.",
+        "ai_response": "Hello, how may I help you today?",
+        "timestamp": "2025-11-28T19:54:39.360904"
+    },
+    {
+        "user_transcript": "How may I help today, yourself?",
+        "ai_response": "Okay.",
+        "timestamp": "2025-11-28T19:54:48.056482"
+    },
+    {
+        "user_transcript": "Hello.",
+        "ai_response": "Hello, how can I assist you today?",
+        "timestamp": "2025-11-28T20:10:12.062603"
+    },
+    {
+        "user_transcript": "Hello",
+        "ai_response": "Hello, how can I help you today?",
+        "timestamp": "2025-11-28T20:10:57.138363"
+    },
+    {
+        "user_transcript": "\u0b87\u0bb2\u0bcd\u0bb2 \u0bb9\u0bb2\u0bcb. Can I speak to the CEO please?",
+        "ai_response": "Certainly, one moment please.",
+        "timestamp": "2025-11-28T20:11:17.104104"
+    },
+    {
+        "user_transcript": "in the waiting area.",
+        "ai_response": "Okay, I will let them know you are here. Please have a seat, and they will be with you shortly.",
+        "timestamp": "2025-11-28T20:11:26.582568"
+    },
+    {
+        "user_transcript": "Okay.",
+        "ai_response": "Understood.",
+        "timestamp": "2025-11-28T20:11:51.197891"
+    },
+    {
+        "user_transcript": "Bye bye.",
+        "ai_response": "Goodbye. Have a great day!",
+        "timestamp": "2025-11-28T20:12:00.234957"
+    },
+    {
+        "user_transcript": "Farah, phone.",
+        "ai_response": "Okay, thank you.",
+        "timestamp": "2025-11-28T20:12:14.225268"
+    },
+    {
+        "user_transcript": " ",
+        "ai_response": "I am sorry, I didn't detect any speech.",
+        "timestamp": "2025-11-28T20:12:21.749412"
+    },
+    {
+        "user_transcript": "Hello.",
+        "ai_response": "Hello, how can I assist you today?",
+        "timestamp": "2025-11-28T20:12:35.055593"
+    },
+    {
+        "user_transcript": "H. \uae40\uc0c1\uc544\ud55c\ud14c \uc598\uae30\ud558\uba74",
+        "ai_response": "\uc54c\uaca0\uc2b5\ub2c8\ub2e4.",
+        "timestamp": "2025-11-28T20:13:15.042487"
+    }
+]

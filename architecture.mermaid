@@ -1,0 +1,20 @@
+graph TD
+    User[User] -->|Voice Input| Orch[Orchestrator]
+    
+    subgraph "Reception Agent System"
+        Orch -->|1. Send Audio| Trans[TranscriptionAgent]
+        Trans -->|Return Text| Orch
+        
+        Orch -->|2. Send Text| Scribe[ScribeAgent]
+        Scribe -->|Return Urgency/Category| Orch
+        
+        Orch -->|3. Log Data| DB[DatabaseAgent]
+        DB -->|Write| JSON[(call_logs.json)]
+        
+        Orch -->|4. Request Response| Resp[ResponseAgent]
+        Resp -->|Return String| Orch
+    end
+    
+    Orch -->|Final Response| User
+    
+    Admin[Admin Dashboard] -->|Read| JSON
